@@ -7,6 +7,7 @@ import { BANCO } from '../data/banco'
 import { SECCIONES, type Noticia } from '../data/noticias'
 import { getProduct, products, rutaAviso } from '../data/products'
 import Tapa from '../components/portada/Tapa'
+import CinePlainview from '../components/portada/CinePlainview'
 import Tendedero from '../components/portada/Tendedero'
 import { elegirEdicion } from '../lib/edicion'
 import { repartirConTapa } from '../lib/portada'
@@ -65,6 +66,7 @@ export default function Home({ quieta = false }: { quieta?: boolean }) {
     return (
       <div>
         <Masthead />
+        <CinePlainview quieta={quieta} />
         <Principal p={p} primeraPantalla />
         <Columnas noticias={edicion.secundarias} minis={edicion.minis} lineas={edicion.lineas} />
         {cierre && <Cierre aviso={cierre} />}
@@ -77,6 +79,7 @@ export default function Home({ quieta = false }: { quieta?: boolean }) {
   return (
     <div>
       <Masthead />
+      <CinePlainview quieta={quieta} />
       <div className="pt-2 md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,3fr)] md:gap-8 md:pt-5">
         <Tapa tapa={tapa} quieta={quieta} />
         <div className="mt-5 flex flex-col gap-4 border-t-2 border-print pt-4 md:mt-0 md:border-t-0 md:pt-0">

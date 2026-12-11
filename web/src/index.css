@@ -96,6 +96,14 @@
   --color-papel-diario: #ddd3bd;
   --color-bramante: #a88a5c;
   --color-bramante-claro: #d2b680;
+  /* El Cine Plainview: el tablero de la marquesina, sus foquitos, el cartel iluminado y el marco dorado de los afiches */
+  --color-tablero: #17130e;
+  --color-foco: #ffe9a8;
+  --color-foco-halo: #ffc85a;
+  --color-cartel: #f7f2e6;
+  --color-oro-claro: #f3d784;
+  --color-oro: #c39237;
+  --color-oro-oscuro: #8f6321;
 
   /* Logo giratorio (RotatingLogo): 5 s el 8:2 · giro 0,6 s · 5 s PLAINVIEW · giro 0,6 s = 11,2 s.
      44.64% = 5 / 11.2 y 50% = 5.6 / 11.2. El easing va en cada tramo de giro. */
@@ -401,3 +409,49 @@ html[data-entrada] .animate-logo-flip { animation-play-state: paused; }
   from { transform: rotate(-1.4deg); }
   to { transform: rotate(1.4deg); }
 }
+
+/* ---------------------------------------------------------------- portada: el Cine Plainview (CinePlainview.tsx) */
+/* Los foquitos: cada borde es una fila de puntos (un gradiente que se repite a lo largo de ese borde). Dos capas con los
+   focos intercalados (::after corrido medio paso) se prenden y apagan alternadas: parece una cadena. Solo opacity. Con
+   menos movimiento, o en las copias de la entrada, quedan las dos prendidas */
+.cine-tablero, .cine-marco { position: relative; isolation: isolate; }
+.cine-tablero { --paso: 13px; --borde: 11px; background: var(--color-tablero); box-shadow: 0 2px 6px rgb(0 0 0 / 0.35); }
+.cine-marco {
+  --paso: 11px;
+  --borde: 9px;
+  background: linear-gradient(135deg, var(--color-oro-claro), var(--color-oro) 45%, var(--color-oro-claro) 70%, var(--color-oro-oscuro));
+  box-shadow: 0 2px 5px rgb(0 0 0 / 0.3);
+}
+@media (min-width: 768px) {
+  .cine-tablero { --paso: 15px; --borde: 13px; }
+  .cine-marco { --borde: 10px; }
+}
+.cine-tablero::before, .cine-tablero::after, .cine-marco::before, .cine-marco::after {
+  --punto: radial-gradient(circle, var(--color-foco) 0 1.8px, color-mix(in srgb, var(--color-foco-halo) 45%, transparent) 2.6px, transparent 3.6px);
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: var(--punto), var(--punto), var(--punto), var(--punto);
+  background-size: var(--paso) var(--borde), var(--paso) var(--borde), var(--borde) var(--paso), var(--borde) var(--paso);
+  background-repeat: repeat-x, repeat-x, repeat-y, repeat-y;
+  background-position: 0 0, 0 100%, 0 0, 100% 0;
+}
+.cine-tablero::before, .cine-marco::before { z-index: 0; }
+.cine-tablero::after, .cine-marco::after {
+  z-index: 0;
+  background-position: calc(var(--paso) / 2) 0, calc(var(--paso) / 2) 100%, 0 calc(var(--paso) / 2), 100% calc(var(--paso) / 2);
+}
+.cine-cartel, .cine-marco > img { position: relative; z-index: 1; }
+/* El cartel blanco, iluminado desde adentro */
+.cine-cartel {
+  background: var(--color-cartel);
+  box-shadow: inset 0 0 10px color-mix(in srgb, var(--color-foco-halo) 40%, transparent), 0 0 12px color-mix(in srgb, var(--color-foco) 35%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cine-tablero::before, .cine-marco::before { animation: foco 1.4s steps(1, end) infinite; }
+  .cine-tablero::after, .cine-marco::after { animation: foco 1.4s steps(1, end) -0.7s infinite; }
+  .cine-quieta .cine-tablero::before, .cine-quieta .cine-tablero::after,
+  .cine-quieta .cine-marco::before, .cine-quieta .cine-marco::after { animation: none; }
+}
+@keyframes foco { 50% { opacity: 0.2; } }

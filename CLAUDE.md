@@ -63,6 +63,18 @@ Online en https://plainview82.com.ar (Cloudflare Pages; las vistas previas en `*
     `edicion.test.ts`) arma la portada; `numeroEdicion(fecha)` da el N° que muestran la cabecera, la franja y el pie
     (vive en `lib/numero-edicion.ts`, sin el banco, porque lo usa también el servidor).
     `src/lib/useFechaEdicion.ts` da la fecha (en desarrollo, `?fecha=AAAA-MM-DD` muestra otro día)
+  - **El Cine Plainview** (`docs/cine-plainview/CINE.md`, `components/portada/CinePlainview.tsx`): en la portada, entre
+    la barra de secciones y la tapa, la marquesina con foquitos (CSS, solo `opacity`; letras en Anton) y una fila
+    deslizable (`data-no-swipe`) con los pósters de las **tendencias de la semana de TMDB estrenadas o por estrenarse en
+    Argentina** (de 8 a 12; cada uno abre su página en TMDB en otra pestaña). Los datos los arma el servidor:
+    `lib/cine-tmdb.ts` (solo lo importa el middleware) consulta `/trending/movie/week?language=es-AR` y
+    `/movie/{id}/release_dates` (tipos 2, 3 y 4 en AR), y guarda `{ id, título, póster }` en el **KV `CINE`**: se
+    actualiza cada 6 horas por detrás (`waitUntil`, la página nunca espera a TMDB) y se muestra hasta 7 días. El
+    middleware la pone en `<meta name="cine">` en todas las páginas y la portada la lee al dibujarse (sin pedido extra ni
+    salto). `lib/cine.ts` valida todo lo que viene de afuera (también lo que lee el navegador). Sin datos, sin token,
+    sin KV o con **`CINE_ACTIVO`** distinto de `true` (variable de Cloudflare, para apagarla rápido), no hay franja y la
+    portada queda igual. Los pósters, directo de `image.tmdb.org` (`w185`/`w342`, los tres primeros enseguida y con
+    prioridad baja, el resto `lazy`). En `npm run dev` no aparece (no hay middleware): se prueba con `npm run pages`
   - **La portada** (`docs/portada/PORTADA.md`): arriba **la tapa** (`components/portada/Tapa.tsx`): la remera dando una
     vuelta (MP4 de Blender, no 3D en vivo, con la imagen fija adelante; el video se suma con la página cargada y, si
     está la entrada, recién al entrar; nada con menos movimiento, ahorro de datos ni en las copias de la entrada,
@@ -143,7 +155,8 @@ npm run dev                # http://localhost:5173
 npm run build              # chequea tipos y compila
 npm run lint               # oxlint
 npm test                   # Vitest: pruebas (edición del día y banco); tipos en tsconfig.test.json (Node)
-npm run pages              # sitio compilado + Functions en http://localhost:8788 (secretos en web/.dev.vars, fuera de git)
+npm run pages              # sitio compilado + Functions en http://localhost:8788 (secretos en web/.dev.vars, fuera de git;
+                           # KV CINE local y CINE_ACTIVO=true; la primera visita llena la cartelera, se ve desde la segunda)
 python3 scripts/pasatiempos.py validar 1   # (desde la raíz) valida la edición 1 de pasatiempos
 ```
 
@@ -154,8 +167,8 @@ La mayoría de las visitas llegan desde el celular (links de Instagram).
 - Acciones importantes (agregar al pedido, enviar por WhatsApp) **al alcance del pulgar**: abajo, fijas si hace falta.
 - **Nada que dependa solo de hover**: todo lo que se revela al pasar el mouse tiene que poder abrirse con un toque.
 - **Imágenes livianas**: tamaño justo, WebP/AVIF, `loading="lazy"` fuera de la primera pantalla.
-- **Primera pantalla:** en la portada, el titular de tapa, la foto y el epígrafe con su botón entran en **375×667**
-  (sin remera de tapa: titular, bajada e ilustración con epígrafe). Hoy sobran 9 px: medir si se alarga algo arriba.
+- **Primera pantalla:** en la portada, a **375×667** se tiene que ver el **titular de tapa** (con el Cine Plainview
+  arriba, la foto de la remera queda debajo). Hoy termina a los 652 px: sobran 15 px, medir si se alarga algo arriba.
 - Acciones pegadas abajo con `sticky` (no `fixed`): se quedan al alcance del pulgar y no tapan el pie de página.
 - Revisar cada cambio a 375px antes de darlo por terminado.
 
@@ -184,6 +197,9 @@ La mayoría de las visitas llegan desde el celular (links de Instagram).
   se convierten con el canvas de Edge headless. Mientras sean bocetos, `fotoBoceto: true` (sello "Prueba de imprenta").
 - **Regla de contenido** (noticias, juegos, pasatiempos, avisos): textos e ilustraciones **propios**, nunca fotogramas
   ni afiches. Evita problemas de copyright y promociona las remeras.
+  - **Excepción:** el Cine Plainview muestra los pósters oficiales de TMDB; el resto del sitio sigue sin fotogramas ni
+    caras de actores. La atribución de TMDB (logo aprobado `public/logo/tmdb.svg` y la leyenda de sus condiciones, con
+    link a themoviedb.org) va en el pie de todas las páginas, junto a "Botón de arrepentimiento": no sacarla.
   - **Alusiones sí:** se puede aludir a escenas y frases célebres (el ojo del tigre, el batido) con palabras propias.
   - **Diálogo textual nunca:** ninguna línea de una película copiada tal cual, ni entre comillas ni sin ellas.
   - **Spoilers solo como guiño velado:** se insinúan ("lluvias inusuales"), nunca se escriben como respuesta,
@@ -265,7 +281,7 @@ La mayoría de las visitas llegan desde el celular (links de Instagram).
   mantiene la CSP, el noindex y demás de `_headers` (verificado con wrangler). Si se toca el middleware, revisarlas.
 - **Cabeceras de seguridad** en `web/public/_headers` (Cloudflare Pages): CSP, `nosniff`, `Referrer-Policy`,
   `Permissions-Policy` y `frame-ancestors 'none'`. La CSP permite solo lo que usamos (nuestro JS, CSS y tipografías,
-  imágenes propias y `data:`, y Cloudflare Web Analytics: su script `static.cloudflareinsights.com`, que Cloudflare
+  imágenes propias y `data:`, los pósters de `image.tmdb.org` (el Cine Plainview), y Cloudflare Web Analytics: su script `static.cloudflareinsights.com`, que Cloudflare
   le suma a cada página, y `cloudflareinsights.com` en `connect-src`, adonde manda las visitas). **Si se suma algo externo** (analytics, otra fuente, un script), hay que agregarlo
   a la CSP o el navegador lo bloquea. Nada de scripts ni estilos en línea en `index.html`.
   **Las tipografías son nuestras** (`public/fonts/`, subconjunto latino, licencia OFL en `LICENCIAS.txt`; `@font-face`
@@ -299,7 +315,7 @@ La mayoría de las visitas llegan desde el celular (links de Instagram).
 - **Pedidos verificados en el servidor** (Etapa 2, `POST /api/pedido` en Cloudflare Pages Functions):
   - El servidor **nunca confía en precios ni totales del cliente**: recibe solo slug, talle, color y cantidad, valida
     estrictamente contra `products.ts` (claves conocidas, valores permitidos, largos y cantidades máximas) y calcula el total.
-  - Credenciales (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `TURNSTILE_SECRET_KEY`) solo como variables/secretos de
+  - Credenciales (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `TURNSTILE_SECRET_KEY`, `TMDB_TOKEN`) solo como variables/secretos de
     Cloudflare, **sin `VITE_`**. Nunca en el repo, en `.env` del front ni en respuestas del endpoint.
   - **Datos de entrega** (nombre, zona, envío/retiro): se validan en `validarDatos` (`src/lib/pedido.ts`, la comparten
     boleta y servidor): de 2 a 60 caracteres y sin caracteres de control ni de formato invisibles (`\p{Cc}\p{Cf}`:
@@ -311,6 +327,11 @@ La mayoría de las visitas llegan desde el celular (links de Instagram).
     La clave pública va en `VITE_TURNSTILE_SITE_KEY` (pública por diseño). En local, claves de prueba de Cloudflare:
     pública `1x00000000000000000000AA` y secreta `1x0000000000000000000000000000000AA` (siempre pasan; las `2x…`
     siempre fallan). WhatsApp se abre recién con la respuesta del servidor (N° de boleta).
+  - **TMDB** (el Cine Plainview): el token de lectura es el secreto `TMDB_TOKEN` de Cloudflare (Production y Preview) y
+    `web/.dev.vars` en local. Solo viaja en el encabezado del pedido a TMDB desde el middleware: nunca al navegador, al
+    KV, a un log ni a un mensaje de error (`cine.test.ts` lo controla). Al sitio le llega solo id, título y póster,
+    validados. La **licencia comercial de TMDB** está pedida y pendiente: si TMDB lo pide, `CINE_ACTIVO` en `false` (y
+    volver a desplegar) apaga la franja; la atribución del pie se queda mientras se usen sus datos.
   - **Cupón:** el servidor lo compara con el de la edición vigente y lo informa en Telegram (✔ / ✗); no rechaza el pedido.
 - **Cupones y soluciones** de los pasatiempos viajan en el JS (ofuscados, no secretos): por eso son de bajo valor
   y se validan a mano por WhatsApp (ver docs/PASATIEMPOS.md).

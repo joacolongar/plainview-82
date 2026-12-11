@@ -121,6 +121,14 @@ function PieDePagina({ pagina }: { pagina: Pagina }) {
             Botón de arrepentimiento
           </Link>
         </p>
+        {/* Atribución de TMDB (la piden sus condiciones): de ahí salen los pósters del Cine Plainview. El logo, uno de los
+            aprobados (public/logo/tmdb.svg), más chico que las marcas propias */}
+        <p className="mx-auto flex max-w-md flex-col items-center gap-1 pb-2 text-[11px] leading-snug md:flex-row md:justify-center md:gap-2">
+          <a href="https://www.themoviedb.org" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center">
+            <img src="/logo/tmdb.svg" alt="TMDB" width={78} height={10} loading="lazy" className="h-2.5 w-auto" />
+          </a>
+          <span>Este sitio usa TMDB y la API de TMDB, pero no está avalado, certificado ni aprobado de ningún otro modo por TMDB.</span>
+        </p>
       </div>
     </footer>
   )

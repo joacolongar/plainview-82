@@ -11,13 +11,14 @@
 #                                  Si se actualiza @google/model-viewer, el hash puede cambiar: lo controla csp.test.ts
 #   - font-src 'self'            → los archivos de las tipografías (public/fonts/)
 #   - img-src 'self' data:       → logos, íconos, ilustraciones y la textura de papel (un SVG data: en el CSS)
+#     + image.tmdb.org           → los pósters del Cine Plainview, directo del CDN de imágenes de TMDB
 #   - connect-src 'self'         → el sitio solo le habla a su propia API (/api/pedido) y baja sus modelos 3D
 #     + blob:                    → three.js lee la textura que viene adentro del .glb con fetch de una URL blob:
 #     + cloudflareinsights.com   → adonde Web Analytics manda las visitas (sin cookies)
 #   - object-src/base-uri 'none', frame-ancestors 'none' (nadie puede meter el sitio en un iframe)
 # Si algún día se suma algo externo (analytics, otra fuente), hay que agregarlo acá o el navegador lo bloquea.
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://static.cloudflareinsights.com 'wasm-unsafe-eval'; worker-src 'self' blob:; frame-src https://challenges.cloudflare.com; style-src 'self' 'sha256-PXtZZkJMMyc18o/DN1ZEFOJ2qEGq95IQbVaJFMOXOb0='; font-src 'self'; img-src 'self' data:; connect-src 'self' blob: https://cloudflareinsights.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://static.cloudflareinsights.com 'wasm-unsafe-eval'; worker-src 'self' blob:; frame-src https://challenges.cloudflare.com; style-src 'self' 'sha256-PXtZZkJMMyc18o/DN1ZEFOJ2qEGq95IQbVaJFMOXOb0='; font-src 'self'; img-src 'self' data: https://image.tmdb.org; connect-src 'self' blob: https://cloudflareinsights.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=(), web-share=(self), clipboard-write=(self)
