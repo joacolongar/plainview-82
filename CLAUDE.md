@@ -3,7 +3,7 @@
 Marca de remeras con referencias sutiles a películas. Slogan: "Watch closer."
 Sitio: el diario **THE PLAINVIEW** (concepto "La Edición", ver `docs/ROADMAP.md`): primera plana con noticias,
 un aviso comercial por remera, pasatiempos y pedidos por WhatsApp (sin pasarela de pago).
-Online en https://plainview-82.pages.dev (Cloudflare Pages, deploy automático en cada push a `main`).
+Online en https://plainview82.com.ar (Cloudflare Pages; las vistas previas en `*.plainview-82.pages.dev`, deploy automático en cada push a `main`).
 
 ## Cómo trabajamos
 - El dueño del proyecto es estudiante de programación (React, Python, websockets) y trabaja en
@@ -43,7 +43,9 @@ Online en https://plainview-82.pages.dev (Cloudflare Pages, deploy automático e
   - `functions/_middleware.ts` **Open Graph**: le cambia en el servidor el título, la descripción y las etiquetas `og:`
     del `index.html` a cada página (WhatsApp e Instagram no ejecutan JS), con `HTMLRewriter` y `setAttribute`, sin
     armar HTML con texto; los datos salen de `src/lib/meta.ts` (`metaDe(ruta)`, que también da el título de la pestaña).
-    `public/_routes.json` deja afuera de las Functions los archivos estáticos. Imágenes 1200×630 en `public/og/`
+    `og:url`, `og:image` y el `<link rel="canonical">` se arman siempre con `SITIO` (`lib/meta.ts`,
+    `https://plainview82.com.ar`), aunque se entre por una vista previa; `meta.test.ts` chequea que `index.html` use el mismo.
+    `public/_routes.json` deja afuera de las Functions los archivos estáticos (al sumar una carpeta de `public/`, sumarla). Imágenes 1200×630 en `public/og/`
     (`portada.jpg` y una por remera), generadas con `python3 -I scripts/og/generar.py` (con `npm run dev` corriendo):
     **al sumar una remera o cambiar sus fotos, regenerarlas** (las pruebas fallan si falta una)
   - `src/components/Entrada.tsx` **la entrada** (`docs/entrada/ENTRADA.md`): la portada de hoy doblada con la faja de
@@ -87,7 +89,11 @@ Online en https://plainview-82.pages.dev (Cloudflare Pages, deploy automático e
     Blender con la misma cámara: `src/data/camara3d.json`, que leen el visor y el script) y el visor se baja **con el
     primer gesto** (tocar, scrollear, mover el mouse): si arranca solo con la página, Lighthouse en celular cae de ~94 a
     44 (armar el 3D sin GPU tarda segundos). WebGL también se prueba recién ahí (crear un contexto demora el primer
-    dibujo). Sin WebGL, o sin modelo o sin textura, queda la imagen fija. Tocar un número (sobre la remera o en la lista
+    dibujo). Lo que sí empieza antes es la **descarga**: apenas llega la imagen fija, `lib/precargar3d.ts` pide el JS del
+    visor, el modelo, la luz y Draco (`lib/archivos3d.ts`), sin armarlos; antes no, porque le roba ancho de banda a la
+    imagen (anunciado desde el HTML, aun con `modulepreload` y prioridad baja, Lighthouse bajaba de 95 a 87). En la compu,
+    también al dejar el mouse 150 ms sobre una remera del catálogo o del tendedero (en el celular no: un toque para
+    deslizar bajaría 400 KB). Sin WebGL, o sin modelo o sin textura, queda la imagen fija. Tocar un número (sobre la remera o en la lista
     de la Fe de erratas, `verPunto` por `ref`) acerca la cámara a su estampa; VER ENTERA vuelve. Los modelos van en
     `public/3d/` (`<diseño>.glb`, de `aplicar_diseno.py --web`), con la luz `public/3d/estudio.hdr` y el decodificador
     Draco en `public/3d/draco/` (copiado de `three/examples/jsm/libs/draco/gltf/`: **al actualizar three, copiarlo de
@@ -124,7 +130,7 @@ Online en https://plainview-82.pages.dev (Cloudflare Pages, deploy automático e
   sin tocar la base; ~3 min). Con `--vuelta`, la vuelta de la tapa (`<nombre>-vuelta.mp4` H.264 calidad 28, ~240 KB, y
   `<nombre>-vuelta.webp`): 144 cuadros en Cycles con **4 muestras y el denoiser** (medido: con más no se nota y tarda el
   triple), ~30 min. Al sumar `colgada` o `vuelta` a una remera, anotarlas en `products.ts` (y su `tituloTapa`).
-  **La luz** (`scripts/blender/estudio.sh` → `web/public/3d/estudio.hdr`, la opción "pareja") es la misma en la web y en
+  **La luz** (`scripts/blender/estudio.sh` → `web/public/3d/estudio.hdr`, 128×64 con RLE, 19 KB, la opción "pareja") es la misma en la web y en
   el `.blend`: entorno HDR neutro y vista **Khronos PBR Neutral** (el visor usa `tone-mapping="neutral"` y
   `exposure` 1,1, medido para que coincidan). Brillo de la tela (sheen) 0,10.
   Primer diseño: `what-do-kids-know`, **en borrador**: estampa de 43 cm a 14 del escote, zócalo 17 cm, 8:2 de 5 cm y
@@ -258,12 +264,18 @@ La mayoría de las visitas llegan desde el celular (links de Instagram).
 - **El middleware conserva las cabeceras:** las páginas pasan por `functions/_middleware.ts` y la respuesta transformada
   mantiene la CSP, el noindex y demás de `_headers` (verificado con wrangler). Si se toca el middleware, revisarlas.
 - **Cabeceras de seguridad** en `web/public/_headers` (Cloudflare Pages): CSP, `nosniff`, `Referrer-Policy`,
-  `Permissions-Policy` y `frame-ancestors 'none'`. La CSP permite solo lo que usamos (nuestro JS y CSS, Google Fonts,
-  imágenes propias y `data:`). **Si se suma algo externo** (analytics, otra fuente, un script), hay que agregarlo
+  `Permissions-Policy` y `frame-ancestors 'none'`. La CSP permite solo lo que usamos (nuestro JS, CSS y tipografías,
+  imágenes propias y `data:`, y Cloudflare Web Analytics: su script `static.cloudflareinsights.com`, que Cloudflare
+  le suma a cada página, y `cloudflareinsights.com` en `connect-src`, adonde manda las visitas). **Si se suma algo externo** (analytics, otra fuente, un script), hay que agregarlo
   a la CSP o el navegador lo bloquea. Nada de scripts ni estilos en línea en `index.html`.
-  `index.html` anuncia (`preload`) los 5 archivos de tipografía de la primera pantalla: sin eso, el texto se rearma al
-  llegar las fuentes (CLS 0,23 en la portada). Si se cambia una tipografía del link de Google o cambia su versión,
-  copiar las URL nuevas del CSS de Google.
+  **Las tipografías son nuestras** (`public/fonts/`, subconjunto latino, licencia OFL en `LICENCIAS.txt`; `@font-face`
+  al principio de `src/index.css`): Google Fonts da otros archivos según el navegador y lo que anunciaba `index.html` se
+  bajaba dos veces en la compu. `index.html` anuncia (`preload`) las 5 de la primera pantalla: sin eso, el texto se
+  rearma al llegar las fuentes (CLS 0,23 en la portada). La versión va en el nombre (`anton-v27-400.woff2`): si cambia
+  un archivo, cambia el nombre (`fuentes.test.ts` controla que coincidan los tres lugares).
+  **Caché** (`_headers`): `/assets/*` y `/fonts/*` un año e `immutable` (llevan hash o versión en el nombre); `/3d/*` y
+  `/portada/*` un día con `stale-while-revalidate` de una semana (no llevan hash: si se rehace un modelo, alguien puede
+  ver el viejo hasta un día); las páginas, sin caché (`max-age=0`, lo pone Cloudflare).
   Para el visor 3D, y probado de a uno (sin cualquiera de ellos se rompe): `'wasm-unsafe-eval'` en `script-src`
   (compilar el WebAssembly de Draco; no habilita `eval`), `worker-src 'self' blob:` (Draco corre en un worker armado
   con un blob), `blob:` en `connect-src` (three lee la textura del .glb con fetch) y el **hash** del único `<style>` en

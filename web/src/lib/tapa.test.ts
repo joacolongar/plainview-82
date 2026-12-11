@@ -6,6 +6,7 @@ import { products, rendersDe, type Product } from '../data/products'
 import TAPA from '../data/tapa.json'
 import TENDEDERO from '../data/tendedero.json'
 import type { Noticia } from '../data/noticias'
+import { archivos3d } from './archivos3d'
 import { repartirConTapa } from './portada'
 import { remeraDeTapa, remerasDeTapa } from './tapa'
 
@@ -65,5 +66,13 @@ describe('remera de tapa', () => {
       expect(x).toBeLessThan(100)
       expect(y).toBeLessThan(15)
     }
+  })
+})
+
+describe('archivos del 3D', () => {
+  it('lo que precarga cada ficha con 3D (modelo, luz y Draco) existe en public/', () => {
+    const con3d = products.filter((p) => archivos3d(p).length > 0)
+    expect(con3d.length).toBeGreaterThan(0)
+    for (const p of con3d) for (const url of archivos3d(p)) expect(existsSync(`public${url}`), url).toBe(true)
   })
 })

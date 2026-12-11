@@ -40,7 +40,7 @@ THE PLAINVIEW · Pasatiempos N° 1
 Cifrado      ★★★  4:12
 Cinedoku     ★★☆  6:40
 Crucigrama   ★☆☆  11:05
-Watch closer. plainview-82.pages.dev/pasatiempos
+Watch closer. plainview82.com.ar/pasatiempos
 ```
 
 ---

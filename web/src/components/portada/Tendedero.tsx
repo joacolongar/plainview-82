@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
+import { precargaAlPasar } from '../../lib/precargar3d'
 import { numeroArticulo, products, rendersDe, rutaAviso, type Product } from '../../data/products'
 import TENDEDERO from '../../data/tendedero.json'
 import Paquete from './Paquete'
@@ -61,6 +62,7 @@ function Prenda({ p, i }: { p: Product; i: number }) {
   return (
     <Link
       to={rutaAviso(p.slug)}
+      {...precargaAlPasar(p)}
       className="group block w-[136px] rounded-sm text-center outline-offset-4 focus-visible:outline-2 focus-visible:outline-print md:w-[160px]"
     >
       <div className="colgada relative origin-top" style={estilo}>

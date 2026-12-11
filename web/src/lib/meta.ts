@@ -7,13 +7,17 @@ import { getProduct, numeroArticulo } from '../data/products'
 export type Meta = {
   titulo: string
   descripcion: string
-  /** Ruta de la imagen de 1200×630 (public/og/). El middleware la hace absoluta con el dominio del pedido */
+  /** Ruta de la imagen de 1200×630 (public/og/). El middleware la hace absoluta con SITIO */
   imagen: string
   imagenAlt: string
   tipo: 'website' | 'product'
 }
 
 export const NOMBRE_SITIO = 'THE PLAINVIEW · Plainview 8:2'
+
+/** El dominio del sitio: con él se arman og:url, og:image y el canónico, aunque se entre por una vista previa de
+ *  Cloudflare (*.plainview-82.pages.dev). Si cambia el dominio, cambiarlo acá y en index.html */
+export const SITIO = 'https://plainview82.com.ar'
 
 const PORTADA: Meta = {
   titulo: 'THE PLAINVIEW — remeras con cine adentro',

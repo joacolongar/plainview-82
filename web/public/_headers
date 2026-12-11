@@ -3,19 +3,21 @@
 # Content-Security-Policy: le dice al navegador de dónde puede cargar cada cosa. Solo lo que usamos:
 #   - script-src 'self'          → solo nuestro JS (sin scripts en línea, sin eval)
 #     + challenges.cloudflare.com → Turnstile (el "no soy un robot" de la boleta): su script y su iframe (frame-src)
+#     + static.cloudflareinsights.com → Cloudflare Web Analytics: Cloudflare le suma su script (beacon.min.js) a cada página
 #     + 'wasm-unsafe-eval'       → deja compilar WebAssembly (el decodificador Draco de la remera 3D); no habilita eval de JS
 #   - worker-src 'self' blob:    → el decodificador Draco corre en un worker que three.js arma con un blob:
-#   - style-src 'self' + Google Fonts (la hoja de estilos de las tipografías)
+#   - style-src 'self'           → nuestro CSS (las tipografías también son nuestras: public/fonts/)
 #     + 'sha256-…'               → el único <style> en línea que se permite: el de adentro de <model-viewer> (su template).
 #                                  Si se actualiza @google/model-viewer, el hash puede cambiar: lo controla csp.test.ts
-#   - font-src fonts.gstatic.com → los archivos de las tipografías
+#   - font-src 'self'            → los archivos de las tipografías (public/fonts/)
 #   - img-src 'self' data:       → logos, íconos, ilustraciones y la textura de papel (un SVG data: en el CSS)
 #   - connect-src 'self'         → el sitio solo le habla a su propia API (/api/pedido) y baja sus modelos 3D
 #     + blob:                    → three.js lee la textura que viene adentro del .glb con fetch de una URL blob:
+#     + cloudflareinsights.com   → adonde Web Analytics manda las visitas (sin cookies)
 #   - object-src/base-uri 'none', frame-ancestors 'none' (nadie puede meter el sitio en un iframe)
 # Si algún día se suma algo externo (analytics, otra fuente), hay que agregarlo acá o el navegador lo bloquea.
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com 'wasm-unsafe-eval'; worker-src 'self' blob:; frame-src https://challenges.cloudflare.com; style-src 'self' https://fonts.googleapis.com 'sha256-PXtZZkJMMyc18o/DN1ZEFOJ2qEGq95IQbVaJFMOXOb0='; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://static.cloudflareinsights.com 'wasm-unsafe-eval'; worker-src 'self' blob:; frame-src https://challenges.cloudflare.com; style-src 'self' 'sha256-PXtZZkJMMyc18o/DN1ZEFOJ2qEGq95IQbVaJFMOXOb0='; font-src 'self'; img-src 'self' data:; connect-src 'self' blob: https://cloudflareinsights.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=(), web-share=(self), clipboard-write=(self)
@@ -24,3 +26,17 @@
   # Va como cabecera y no en index.html: así cubre todas las rutas, las imágenes y las vistas previas de Cloudflare.
   # robots.txt NO bloquea nada a propósito: si el buscador no puede entrar, tampoco ve este noindex
   X-Robots-Tag: noindex, nofollow
+
+# Caché. Sin esto, Cloudflare manda todo con max-age=0 (el navegador pregunta de nuevo en cada visita).
+# Lo de /assets/ (el JS y el CSS de Vite) lleva el hash del contenido en el nombre: si cambia, cambia el nombre. Por
+# eso se puede guardar un año sin volver a preguntar (immutable). Las tipografías llevan su versión en el nombre.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+# Los modelos 3D y los renders de la portada no llevan hash: se guardan un día y, durante la semana siguiente, se usan
+# mientras se revisan por detrás (stale-while-revalidate). Si se rehace un modelo, alguien puede ver el viejo hasta un día
+/3d/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/portada/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800

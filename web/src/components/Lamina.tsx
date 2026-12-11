@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useImperativeHandle, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from 'react'
 import type { Foto } from '../data/fotos'
 import type { Product } from '../data/products'
+import { precargar3d } from '../lib/precargar3d'
 import type { ControlVisor, Vista } from './Visor3D'
 
 // El visor 3D va en su propio archivo JS (con model-viewer y three adentro): se descarga después de la página
@@ -78,6 +79,17 @@ export default function Lamina({ ref, p, fotos: todas, color, epigrafe, alSaberS
     }
   }, [puede3d])
 
+  // Todo lo del 3D (el JS del visor, el modelo, la luz y Draco) se empieza a bajar apenas llega la imagen fija: se baja y
+  // se lee, pero no se arma (eso sigue esperando el gesto). Antes no: le sacaría ancho de banda a la imagen, que es lo
+  // primero que se ve (anunciado desde el HTML, Lighthouse bajaba de 95 a 87 por la imagen tardía)
+  const frente = useRef<HTMLImageElement>(null)
+  const precargar = useCallback(() => {
+    if (puede3d) precargar3d(p)
+  }, [puede3d, p])
+  useEffect(() => {
+    if (frente.current?.complete) precargar() // ya estaba en la caché
+  }, [precargar])
+
   // Un punto pedido desde la lista: a la Fig. 1, la página sube hasta la lámina y el visor se acerca (apenas pueda)
   function verPunto(punto: number) {
     if (!puede3d) return
@@ -147,6 +159,8 @@ export default function Lamina({ ref, p, fotos: todas, color, epigrafe, alSaberS
                 {/* La imagen fija del frente: misma cámara que el 3D y recortada igual (cover: llena el alto y recorta
                     los costados), así el cambio no salta. Encima del visor hasta que está listo */}
                 <img
+                  ref={frente}
+                  onLoad={precargar}
                   src={delModelo.frente}
                   alt={puede3d && listo ? '' : 'La remera de frente'}
                   width={900}

@@ -1,9 +1,9 @@
 // Pruebas de los títulos y Open Graph por ruta (lib/meta.ts, que usa functions/_middleware.ts)
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { paginas } from '../data/paginas'
 import { products } from '../data/products'
-import { metaDe } from './meta'
+import { metaDe, SITIO } from './meta'
 
 describe('metaDe', () => {
   it('cada remera tiene su título, su bajada y su imagen 1200×630 en public/og/', () => {
@@ -32,5 +32,15 @@ describe('metaDe', () => {
     const m = metaDe('/catalogo/pecados-capitales')
     const texto = `${m.titulo} ${m.descripcion} ${m.imagenAlt}`.toLowerCase()
     for (const palabra of ['caja', 'cabeza', 'desierto']) expect(texto).not.toContain(palabra)
+  })
+})
+
+describe('el dominio', () => {
+  it('index.html usa el mismo dominio que SITIO (og:url, og:image y canónico)', () => {
+    const html = readFileSync('index.html', 'utf8')
+    const absolutas = [...html.matchAll(/(?:content|href)="(https:\/\/[^"]+)"/g)].map((m) => m[1])
+    const propias = absolutas.filter((u) => !/fonts\.|gstatic/.test(u))
+    expect(propias.length).toBe(3)
+    for (const u of propias) expect(u.startsWith(`${SITIO}/`), u).toBe(true)
   })
 })

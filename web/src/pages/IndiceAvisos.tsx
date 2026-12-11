@@ -1,8 +1,9 @@
-import type { ReactNode } from 'react'
+import type { PointerEvent, ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { CURRENCY } from '../config'
 import { paginaDe, paginas } from '../data/paginas'
 import { ESTADOS, numeroArticulo, products, rutaAviso, type Product } from '../data/products'
+import { precargaAlPasar } from '../lib/precargar3d'
 
 const decadaDe = (anio: number) => Math.floor(anio / 10) * 10
 const unicos = <T,>(xs: T[]) => [...new Set(xs)].sort()
@@ -83,6 +84,7 @@ export default function IndiceAvisos() {
                 titulo={p.titular}
                 pagina={paginaDe(rutaAviso(p.slug))?.numero}
                 recorte={<Recorte p={p} />}
+                {...precargaAlPasar(p)}
                 detalle={`Remera · ${p.movie} · ${p.director} · ${p.year} · ${p.status === 'disponible' && p.price > 0 ? `${CURRENCY.format(p.price)}${p.precioDePrueba ? ' (precio de prueba)' : ''}` : ESTADOS[p.status]}`}
               />
             </li>
@@ -103,10 +105,22 @@ export default function IndiceAvisos() {
 }
 
 /** Una línea de sumario: [recorte] título … puntos guía … pág. N. La fila entera es el link (44 px o más) */
-function FilaIndice(props: { to: string; antes?: string; titulo: string; pagina?: number; detalle?: string; recorte?: ReactNode }) {
-  const { to, antes, titulo, pagina, detalle, recorte } = props
+type PropsFila = {
+  to: string
+  antes?: string
+  titulo: string
+  pagina?: number
+  detalle?: string
+  recorte?: ReactNode
+  /** En los avisos: con el mouse encima, se precarga su 3D (lib/precargar3d.ts) */
+  onPointerEnter?: (e: PointerEvent) => void
+  onPointerLeave?: () => void
+}
+
+function FilaIndice(props: PropsFila) {
+  const { to, antes, titulo, pagina, detalle, recorte, onPointerEnter, onPointerLeave } = props
   return (
-    <Link to={to} className="group flex min-h-11 items-start gap-3 border-b border-print/30 py-2">
+    <Link to={to} onPointerEnter={onPointerEnter} onPointerLeave={onPointerLeave} className="group flex min-h-11 items-start gap-3 border-b border-print/30 py-2">
       {recorte}
       {/* min-w-0: el título puede bajar de renglón sin empujar los puntos guía ni el número de página */}
       <span className="block min-w-0 flex-1">

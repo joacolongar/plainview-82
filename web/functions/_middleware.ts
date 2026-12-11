@@ -7,11 +7,15 @@
 // `content` con setAttribute mientras el HTML pasa. No se arma HTML con texto: setAttribute escapa solo.
 import { products } from '../src/data/products'
 import { numeroEdicion } from '../src/lib/numero-edicion'
-import { metaDe } from '../src/lib/meta'
+import { metaDe, SITIO } from '../src/lib/meta'
 import { remeraDeTapa } from '../src/lib/tapa'
 
 // Lo poco que usamos de HTMLRewriter (así no sumamos @cloudflare/workers-types)
-type Elemento = { setAttribute(nombre: string, valor: string): void; setInnerContent(texto: string): void; remove(): void }
+type Elemento = {
+  setAttribute(nombre: string, valor: string): void
+  setInnerContent(texto: string): void
+  remove(): void
+}
 declare class HTMLRewriter {
   on(selector: string, manejador: { element(e: Elemento): void }): HTMLRewriter
   transform(respuesta: Response): Response
@@ -27,7 +31,9 @@ export async function onRequest({ request, next }: Contexto): Promise<Response> 
   if (request.method !== 'GET' || url.pathname.startsWith('/api/') || !esHtml) return respuesta
 
   const m = metaDe(url.pathname)
-  const absoluta = (ruta: string) => new URL(ruta, url.origin).href
+  // Siempre con el dominio propio: el canónico le dice al buscador cuál es la dirección buena de la página
+  const absoluta = (ruta: string) => new URL(ruta, SITIO).href
+  const ruta = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : url.pathname // sin la barra final
   const contenido = (valor: string) => ({ element: (e: Elemento) => e.setAttribute('content', valor) })
   // La imagen de tapa se anuncia solo en la portada, y es la de la remera de tapa del día (la misma cuenta que hace la
   // página con la fecha de Córdoba). Sin remera de tapa, o en otra página, el aviso se saca
@@ -39,7 +45,8 @@ export async function onRequest({ request, next }: Contexto): Promise<Response> 
     .on('title', { element: (e) => e.setInnerContent(m.titulo) })
     .on('meta[name="description"]', contenido(m.descripcion))
     .on('meta[property="og:type"]', contenido(m.tipo === 'product' ? 'product' : 'website'))
-    .on('meta[property="og:url"]', contenido(absoluta(url.pathname)))
+    .on('meta[property="og:url"]', contenido(absoluta(ruta)))
+    .on('link[rel="canonical"]', { element: (e) => e.setAttribute('href', absoluta(ruta)) })
     .on('meta[property="og:title"]', contenido(m.titulo))
     .on('meta[property="og:description"]', contenido(m.descripcion))
     .on('meta[property="og:image"]', contenido(absoluta(m.imagen)))

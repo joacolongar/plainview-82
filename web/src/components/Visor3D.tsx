@@ -2,6 +2,7 @@ import '@google/model-viewer' // registra la etiqueta <model-viewer>
 import type { ModelViewerElement } from '@google/model-viewer'
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
 import CAMARA from '../data/camara3d.json'
+import { CARPETA_DRACO, LUZ_3D } from '../lib/archivos3d'
 import type { Modelo3D } from '../data/products'
 import { NumeroErrata } from './FeDeErratas'
 import { IconoGiro } from './Lamina'
@@ -21,7 +22,7 @@ declare module 'react' {
 // cargar lo propio. Son los archivos de three/examples/jsm/libs/draco/gltf/, copiados en public/3d/draco/.
 // Ojo: model-viewer no lo lee de la clase sino de un objeto global, self.ModelViewerElement, cada vez que carga un modelo
 const global = self as unknown as { ModelViewerElement?: Record<string, unknown> }
-global.ModelViewerElement = { ...global.ModelViewerElement, dracoDecoderLocation: '/3d/draco/' }
+global.ModelViewerElement = { ...global.ModelViewerElement, dracoDecoderLocation: CARPETA_DRACO }
 
 export type Vista = 'frente' | 'espalda' | 'detalle'
 const NOMBRES: Record<Vista, string> = { frente: 'Vista frontal', espalda: 'Vista de espalda', detalle: 'Vista de cerca' }
@@ -213,7 +214,7 @@ export default function Visor3D({ ref, modelo, glb, alListo, alFallar, alCambiar
         ref={visor}
         src={glb}
         alt="La remera en 3D. Se gira arrastrando; los números marcan las erratas de la estampa"
-        environment-image="/3d/estudio.hdr"
+        environment-image={LUZ_3D}
         tone-mapping="neutral"
         // 1,1 y no 1: medido contra el render de Blender con la misma cámara y luz, el visor sale un poco más oscuro
         // (filtra el entorno de otra manera). Con 1,1 coinciden: cian 34·212·228 en la web y 35·212·228 en Blender.
