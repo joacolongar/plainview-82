@@ -3,6 +3,8 @@ Tipografías de THE PLAINVIEW (subconjunto latino, bajado de Google Fonts). Toda
 Anton: Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont.git)
 Old Standard TT: Copyright 2011 The Old Standard Project Authors (amkryukov@gmail.com)
 UnifrakturMaguntia: Copyright (c) 2010, j. 'mach' wust, with Reserved Font Name UnifrakturMaguntia. Copyright (c) 2009, Peter Wiegel. 
+Limelight (solo las letras del cartel del Plainview Theatre): Copyright (c) 2011 by Sorkin Type Co (www.sorkintype.com), with Reserved Font Name "Limelight".
+Oswald (solo las letras del cartel del Plainview Theatre): Copyright 2016 The Oswald Project Authors (https://github.com/googlefonts/OswaldFont)
 IM Fell English e IM Fell English SC: Copyright (c) 2010, Igino Marini (mail@iginomarini.com)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.

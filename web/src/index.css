@@ -61,6 +61,25 @@
   src: url('/fonts/unifrakturmaguntia-v22-400.woff2') format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
+/* El cartel del Plainview Theatre (CinePlainview.tsx): estos dos archivos traen SOLO las letras de sus textos (1,4 y
+   1,5 KB). Si cambia un texto, bajarlos de nuevo con las letras nuevas (Google Fonts, API css2 con el parámetro text) y
+   actualizar el unicode-range: fuentes.test.ts falla si falta una letra. No se anuncian en index.html a propósito */
+@font-face {
+  font-family: 'Limelight';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/limelight-v21-400-cartel.woff2') format('woff2');
+  unicode-range: U+20, U+41, U+45, U+48-49, U+4C, U+4E, U+50, U+52, U+54, U+56-57;
+}
+@font-face {
+  font-family: 'Oswald';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/oswald-v57-500-cartel.woff2') format('woff2');
+  unicode-range: U+20, U+41, U+43-46, U+48-49, U+4B-4C, U+4E-4F, U+53-55, U+57, U+59;
+}
 
 
 /* Estética "titular de diario" oscuro. ink y red son los colores exactos del logo (public/logo/); paper es un hueso cálido */
@@ -75,6 +94,8 @@
   --color-print-muted: #5b554b;
   --color-mesa: #1a100b; /* madera oscura: respaldo mientras carga la textura de la mesa (desde 768 px) */
   --font-masthead: "UnifrakturMaguntia", "Old English Text MT", serif;
+  --font-corporea: "Limelight", "Anton", serif; /* letras corpóreas del Plainview Theatre */
+  --font-cartel: "Oswald", "Anton", sans-serif; /* su tablero */
   --font-headline: "Anton", "Impact", "Arial Narrow", sans-serif;
   --font-display: "Old Standard TT", Georgia, "Times New Roman", serif;
   --font-body: "Inter", system-ui, sans-serif;
@@ -96,14 +117,15 @@
   --color-papel-diario: #ddd3bd;
   --color-bramante: #a88a5c;
   --color-bramante-claro: #d2b680;
-  /* El Cine Plainview: el tablero de la marquesina, sus foquitos, el cartel iluminado y el marco dorado de los afiches */
-  --color-tablero: #17130e;
-  --color-foco: #ffe9a8;
-  --color-foco-halo: #ffc85a;
-  --color-cartel: #f7f2e6;
-  --color-oro-claro: #f3d784;
-  --color-oro: #c39237;
-  --color-oro-oscuro: #8f6321;
+  /* El Plainview Theatre (Cine Plainview, años 60): marfil del tablero, acero de los bordes, bronce y focos tibios */
+  --color-marfil: #f1ead8;
+  --color-marfil-riel: #cfc8b6;
+  --color-acero: #3a3733;
+  --color-acero-claro: #8f897b;
+  --color-acero-oscuro: #1f1d1a;
+  --color-bronce: #a98a4e;
+  --color-foco: #fff3cf;
+  --color-foco-halo: #e8b860;
 
   /* Logo giratorio (RotatingLogo): 5 s el 8:2 · giro 0,6 s · 5 s PLAINVIEW · giro 0,6 s = 11,2 s.
      44.64% = 5 / 11.2 y 50% = 5.6 / 11.2. El easing va en cada tramo de giro. */
@@ -411,47 +433,82 @@ html[data-entrada] .animate-logo-flip { animation-play-state: paused; }
 }
 
 /* ---------------------------------------------------------------- portada: el Cine Plainview (CinePlainview.tsx) */
-/* Los foquitos: cada borde es una fila de puntos (un gradiente que se repite a lo largo de ese borde). Dos capas con los
-   focos intercalados (::after corrido medio paso) se prenden y apagan alternadas: parece una cadena. Solo opacity. Con
-   menos movimiento, o en las copias de la entrada, quedan las dos prendidas */
-.cine-tablero, .cine-marco { position: relative; isolation: isolate; }
-.cine-tablero { --paso: 13px; --borde: 11px; background: var(--color-tablero); box-shadow: 0 2px 6px rgb(0 0 0 / 0.35); }
-.cine-marco {
-  --paso: 11px;
-  --borde: 9px;
-  background: linear-gradient(135deg, var(--color-oro-claro), var(--color-oro) 45%, var(--color-oro-claro) 70%, var(--color-oro-oscuro));
-  box-shadow: 0 2px 5px rgb(0 0 0 / 0.3);
+/* Un cine de los años 60, el Plainview Theatre (docs/cine-plainview/anios-60/ESTILO-60.md). En el celular, la marquesina
+   es más compacta que la maqueta (87 px de alto en vez de 118): así el titular de tapa entra en la primera pantalla */
+
+/* Las letras corpóreas, apoyadas en un alero fino. El alto de renglón es fijo: no salta al llegar la tipografía */
+.cine-corona { position: relative; z-index: 1; text-align: center; }
+.cine-corona > span {
+  display: inline-block;
+  vertical-align: top; /* sin el hueco que deja la línea de base abajo */
+  font: 25px/22px var(--font-corporea);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  color: var(--color-marfil);
+  -webkit-text-stroke: 1.2px var(--color-acero-oscuro);
+  text-shadow: 2px 2px 0 var(--color-acero-claro), 3px 3px 0 var(--color-acero), 4px 4px 0 var(--color-acero-oscuro), 5px 7px 6px rgb(0 0 0 / 0.35);
 }
-@media (min-width: 768px) {
-  .cine-tablero { --paso: 15px; --borde: 13px; }
-  .cine-marco { --borde: 10px; }
-}
-.cine-tablero::before, .cine-tablero::after, .cine-marco::before, .cine-marco::after {
-  --punto: radial-gradient(circle, var(--color-foco) 0 1.8px, color-mix(in srgb, var(--color-foco-halo) 45%, transparent) 2.6px, transparent 3.6px);
+.cine-corona::after {
   content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background-image: var(--punto), var(--punto), var(--punto), var(--punto);
-  background-size: var(--paso) var(--borde), var(--paso) var(--borde), var(--borde) var(--paso), var(--borde) var(--paso);
-  background-repeat: repeat-x, repeat-x, repeat-y, repeat-y;
-  background-position: 0 0, 0 100%, 0 0, 100% 0;
+  display: block;
+  width: min(560px, 86%);
+  height: 4px;
+  margin: 1px auto 0;
+  border-radius: 1px;
+  background: linear-gradient(var(--color-acero), var(--color-acero-oscuro));
 }
-.cine-tablero::before, .cine-marco::before { z-index: 0; }
-.cine-tablero::after, .cine-marco::after {
-  z-index: 0;
-  background-position: calc(var(--paso) / 2) 0, calc(var(--paso) / 2) 100%, 0 calc(var(--paso) / 2), 100% calc(var(--paso) / 2);
+
+/* La marquesina: pilastras acanaladas a los costados, tablero de listones y, abajo, el alero con los focos */
+.cine-marquesina { --pilastra: 18px; --listones: 18px; --alero: 11px; display: grid; grid-template-columns: var(--pilastra) 1fr var(--pilastra); box-shadow: 0 5px 9px rgb(0 0 0 / 0.25); }
+.cine-pilastra { background: repeating-linear-gradient(90deg, var(--color-marfil-riel) 0 3px, var(--color-acero-claro) 3px 5px, var(--color-acero) 5px 6px); }
+.cine-tablero {
+  padding: 5px 10px;
+  text-align: center;
+  background: repeating-linear-gradient(var(--color-marfil) 0 calc(var(--listones) - 1px), var(--color-marfil-riel) calc(var(--listones) - 1px) var(--listones));
+  box-shadow: inset 0 0 0 3px var(--color-acero-oscuro), inset 0 0 30px rgb(0 0 0 / 0.08);
 }
-.cine-cartel, .cine-marco > img { position: relative; z-index: 1; }
-/* El cartel blanco, iluminado desde adentro */
-.cine-cartel {
-  background: var(--color-cartel);
-  box-shadow: inset 0 0 10px color-mix(in srgb, var(--color-foco-halo) 40%, transparent), 0 0 12px color-mix(in srgb, var(--color-foco) 35%, transparent);
+.cine-renglon { font: 500 10.5px/14px var(--font-cartel); letter-spacing: 0.12em; white-space: nowrap; color: var(--color-print); }
+.cine-renglon.grande { font-size: 21px; line-height: 25px; letter-spacing: 0.05em; }
+/* Algunas palabras, apenas corridas: las letras se colgaban a mano */
+.cine-renglon > span { display: inline-block; }
+.cine-renglon > span:nth-child(3n) { transform: translateY(1px); }
+.cine-renglon > span:nth-child(4n + 2) { transform: translateY(-1px) rotate(0.6deg); }
+.cine-alero { grid-column: 1 / -1; height: var(--alero); background: linear-gradient(var(--color-acero), var(--color-acero-oscuro)); }
+.cine-alero::before {
+  content: "";
+  display: block;
+  height: 100%;
+  background: radial-gradient(circle, var(--color-foco) 0 1.6px, var(--color-foco-halo) 2.2px, color-mix(in srgb, var(--color-foco-halo) 25%, transparent) 3.6px, transparent 4.6px) 0 50% / 12px 100% round;
 }
+
+/* Las vitrinas: marco negro laqueado con un filete de bronce, y el póster como una foto impresa en el diario */
+.cine-vitrina {
+  position: relative;
+  padding: 7px;
+  border-radius: 2px;
+  background: linear-gradient(135deg, var(--color-acero), var(--color-ink) 60%);
+  box-shadow: 0 4px 7px rgb(0 0 0 / 0.28);
+}
+.cine-vitrina::after { content: ""; position: absolute; inset: 4px; border: 1px solid var(--color-bronce); opacity: 0.85; pointer-events: none; }
+.cine-poster { position: relative; isolation: isolate; overflow: clip; background: var(--color-ink); }
+.cine-poster > img { filter: grayscale(1) sepia(0.22) contrast(1.12) brightness(1.03); }
+.cine-poster::before, .cine-poster::after { content: ""; position: absolute; inset: 0; pointer-events: none; }
+/* La trama de imprenta */
+.cine-poster::before { z-index: 1; opacity: 0.2; mix-blend-mode: multiply; background: radial-gradient(circle, var(--color-ink) 0 0.6px, transparent 1.1px) 0 0 / 3px 3px; }
+/* El reflejo del vidrio */
+.cine-poster::after { z-index: 2; background: linear-gradient(115deg, rgb(255 255 255 / 0.16), transparent 32%, transparent 70%, rgb(255 255 255 / 0.05)); }
+
+@media (min-width: 768px) {
+  .cine-corona > span { font-size: 52px; line-height: 1; }
+  .cine-corona::after { height: 6px; margin-top: 2px; }
+  .cine-marquesina { --pilastra: 30px; --listones: 25px; --alero: 16px; }
+  .cine-tablero { padding: 10px 20px 11px; }
+  .cine-renglon { font-size: 17px; line-height: 25px; }
+  .cine-renglon.grande { font-size: 40px; line-height: 50px; }
+}
+/* Los focos titilan muy suave; quietos con menos movimiento y en las copias de la entrada */
 @media (prefers-reduced-motion: no-preference) {
-  .cine-tablero::before, .cine-marco::before { animation: foco 1.4s steps(1, end) infinite; }
-  .cine-tablero::after, .cine-marco::after { animation: foco 1.4s steps(1, end) -0.7s infinite; }
-  .cine-quieta .cine-tablero::before, .cine-quieta .cine-tablero::after,
-  .cine-quieta .cine-marco::before, .cine-quieta .cine-marco::after { animation: none; }
+  .cine-alero::before { animation: foco 2.4s ease-in-out infinite alternate; }
+  .cine-quieta .cine-alero::before { animation: none; }
 }
-@keyframes foco { 50% { opacity: 0.2; } }
+@keyframes foco { to { opacity: 0.75; } }

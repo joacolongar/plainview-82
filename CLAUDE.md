@@ -64,7 +64,10 @@ Online en https://plainview82.com.ar (Cloudflare Pages; las vistas previas en `*
     (vive en `lib/numero-edicion.ts`, sin el banco, porque lo usa también el servidor).
     `src/lib/useFechaEdicion.ts` da la fecha (en desarrollo, `?fecha=AAAA-MM-DD` muestra otro día)
   - **El Cine Plainview** (`docs/cine-plainview/CINE.md`, `components/portada/CinePlainview.tsx`): en la portada, entre
-    la barra de secciones y la tapa, la marquesina con foquitos (CSS, solo `opacity`; letras en Anton) y una fila
+    la barra de secciones y la tapa, la marquesina de un cine de los años 60, el **Plainview Theatre**
+    (`docs/cine-plainview/anios-60/ESTILO-60.md`, todo CSS: letras corpóreas en Limelight, tablero de listones en Oswald,
+    pilastras y alero con focos que titilan, solo `opacity`; sin rojo ni dorado brillante; carteles en inglés y título
+    accesible en castellano), los pósters en blanco y negro con trama de imprenta en vitrinas negras, y una fila
     deslizable (`data-no-swipe`) con los pósters de las **tendencias de la semana de TMDB estrenadas o por estrenarse en
     Argentina** (de 8 a 12; cada uno abre su página en TMDB en otra pestaña). Los datos los arma el servidor:
     `lib/cine-tmdb.ts` (solo lo importa el middleware) consulta `/trending/movie/week?language=es-AR` y
@@ -168,7 +171,8 @@ La mayoría de las visitas llegan desde el celular (links de Instagram).
 - **Nada que dependa solo de hover**: todo lo que se revela al pasar el mouse tiene que poder abrirse con un toque.
 - **Imágenes livianas**: tamaño justo, WebP/AVIF, `loading="lazy"` fuera de la primera pantalla.
 - **Primera pantalla:** en la portada, a **375×667** se tiene que ver el **titular de tapa** (con el Cine Plainview
-  arriba, la foto de la remera queda debajo). Hoy termina a los 652 px: sobran 15 px, medir si se alarga algo arriba.
+  arriba, la foto de la remera queda debajo). Hoy termina a los 660 px: sobran 7 px (por eso la
+  marquesina del cine es más baja en el celular que en su maqueta), medir si se alarga algo arriba.
 - Acciones pegadas abajo con `sticky` (no `fixed`): se quedan al alcance del pulgar y no tapan el pie de página.
 - Revisar cada cambio a 375px antes de darlo por terminado.
 
@@ -289,6 +293,8 @@ La mayoría de las visitas llegan desde el celular (links de Instagram).
   bajaba dos veces en la compu. `index.html` anuncia (`preload`) las 5 de la primera pantalla: sin eso, el texto se
   rearma al llegar las fuentes (CLS 0,23 en la portada). La versión va en el nombre (`anton-v27-400.woff2`): si cambia
   un archivo, cambia el nombre (`fuentes.test.ts` controla que coincidan los tres lugares).
+  Las dos del cartel del cine (`…-cartel.woff2`, 3 KB entre las dos) traen **solo las letras de sus textos**: si cambia un
+  texto, bajarlas de nuevo con esas letras, con otro nombre, y actualizar su `unicode-range` (la prueba falla si falta una).
   **Caché** (`_headers`): `/assets/*` y `/fonts/*` un año e `immutable` (llevan hash o versión en el nombre); `/3d/*` y
   `/portada/*` un día con `stale-while-revalidate` de una semana (no llevan hash: si se rehace un modelo, alguien puede
   ver el viejo hasta un día); las páginas, sin caché (`max-age=0`, lo pone Cloudflare).
