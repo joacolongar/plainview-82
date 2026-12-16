@@ -4,7 +4,7 @@ import { urlPoster, urlTmdb, validarCartelera, type Pelicula } from '../../lib/c
 /**
  * El Cine Plainview (docs/cine-plainview/CINE.md): la marquesina y los afiches de las tendencias de la semana de TMDB,
  * entre la barra de secciones y la remera de tapa. El aspecto es el de un cine de los años 60, el Plainview Theatre
- * (anios-60/ESTILO-60.md): letras corpóreas, tablero de listones y vitrinas con los pósters en blanco y negro.
+ * (anios-60/ESTILO-60.md): letras corpóreas, tablero de listones y vitrinas con los pósters de colores apagados.
  * - Los datos los pone el servidor en <meta name="cine"> (functions/_middleware.ts, lib/cine-tmdb.ts): se leen al
  *   dibujar, sin pedido extra, así la franja aparece de entrada y no empuja la tapa. Sin datos, no hay franja.
  * - La fila solo se desliza (scroll-snap, data-no-swipe: no pasa de página). Cada afiche abre su página en TMDB.
@@ -86,7 +86,7 @@ function Marquesina() {
   )
 }
 
-/** Un afiche: el póster en blanco y negro, con trama de imprenta (index.css), en su vitrina. Solo el póster, sin textos (el título va en el alt) */
+/** Un afiche: el póster de colores apagados, con trama de imprenta (index.css), en su vitrina. Solo el póster, sin textos (el título va en el alt) */
 function Afiche({ p, enseguida }: { p: Pelicula; enseguida: boolean }) {
   return (
     <li className="snap-start">

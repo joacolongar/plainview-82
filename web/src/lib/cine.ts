@@ -57,16 +57,28 @@ export function seEstrenaEnArgentina(fechas: Fechas): boolean {
 
 type Tendencia = { id?: unknown; title?: unknown; poster_path?: unknown; adult?: unknown }
 
-/** De las tendencias (en su orden) y sus fechas de estreno, la cartelera: solo las estrenadas en Argentina, con póster */
-export function armarCartelera(tendencias: Tendencia[], fechasDe: Map<number, Fechas>): Pelicula[] {
+/** Lo que se elige a mano (data/cartelera.ts) y lo que no se pudo consultar */
+type Extras = {
+  /** Van primero, en este orden, sin mirar las fechas */
+  destacadas?: Pelicula[]
+  /** Ids que no aparecen nunca */
+  ocultas?: number[]
+  /** Ids cuya fecha no se pudo consultar, pero que ya estaban en la cartelera anterior: se quedan */
+  seQuedan?: Set<number>
+}
+
+/** De las tendencias (en su orden) y sus fechas de estreno, la cartelera: las destacadas y las estrenadas en Argentina */
+export function armarCartelera(tendencias: Tendencia[], fechasDe: Map<number, Fechas>, { destacadas = [], ocultas = [], seQuedan }: Extras = {}): Pelicula[] {
   const salida: Pelicula[] = []
+  const sumar = (p: Pelicula | null) => {
+    if (p && !ocultas.includes(p.id) && !salida.some((s) => s.id === p.id) && salida.length < MAXIMO) salida.push(p)
+  }
+  destacadas.forEach(sumar)
   for (const t of tendencias) {
     if (t.adult === true || typeof t.id !== 'number') continue
     const fechas = fechasDe.get(t.id)
-    if (!fechas || !seEstrenaEnArgentina(fechas)) continue
-    const p = validarPelicula({ id: t.id, titulo: t.title, poster: t.poster_path })
-    if (p && !salida.some((s) => s.id === p.id)) salida.push(p)
-    if (salida.length === MAXIMO) break
+    if (fechas ? !seEstrenaEnArgentina(fechas) : !seQuedan?.has(t.id)) continue
+    sumar(validarPelicula({ id: t.id, titulo: t.title, poster: t.poster_path }))
   }
   return salida
 }

@@ -137,6 +137,8 @@
   }
 }
 
+/* Papel claro siempre: sin esto, el modo oscuro de algunos navegadores de Android invierte los colores (también en index.html) */
+:root { color-scheme: only light; }
 html, body { background: var(--color-ink); color: var(--color-paper); }
 
 /* La mesa (docs/MESA.md): en la compu el diario está apoyado sobre una mesa de madera. En celular, igual que siempre.
@@ -291,19 +293,12 @@ html[data-entrada] .animate-logo-flip { animation-play-state: paused; }
 /* Bordes suaves en lo que está girado: Safari (iPhone) no suaviza el borde de un elemento girado con transform y lo
    dibuja serruchado. Un outline transparente de 1 px deja el borde visible adentro (ese sí lo suaviza) y
    backface-visibility lo pasa a su propia capa. Si igual se ve serruchado: GIRO_CELULAR = 0 en Entrada.tsx */
-.entrada-arriba, .entrada-cara, .entrada-tela { outline: 1px solid transparent; }
+.entrada-arriba, .entrada-abajo, .entrada-tela { outline: 1px solid transparent; }
 .entrada-arriba { backface-visibility: hidden; }
-.entrada-abajo { transform-origin: 50% 0; transform: rotateX(-179.9deg); transform-style: preserve-3d; }
-.entrada-cara { position: absolute; inset: 0; overflow: clip; backface-visibility: hidden; background: var(--color-paper); }
-.entrada-dorso { transform: rotateX(180deg); background: color-mix(in oklab, var(--color-paper) 90%, var(--color-print)); }
-/* La contratapa: renglones apenas marcados */
-.entrada-dorso::before {
-  content: "";
-  position: absolute;
-  inset: 8% 6%;
-  opacity: 0.18;
-  background: repeating-linear-gradient(to bottom, var(--color-print) 0 2px, transparent 2px 9px);
-}
+/* La mitad de abajo, doblada por detrás. Va con visibility: hidden hasta los 90° del giro (Entrada.tsx): hasta ahí la
+   tapa la de arriba, y después ya está de frente, así que nunca se ve su dorso. No usar backface-visibility para
+   esconderla: Safari (iPhone) pone los pósters y la foto de tapa en capas propias, que la ignoran y se ven al revés */
+.entrada-abajo { overflow: clip; visibility: hidden; background: var(--color-paper); transform-origin: 50% 0; transform: rotateX(-179.9deg); }
 .entrada-copia { position: absolute; left: 0; }
 /* Sombra del pliegue: abajo en la mitad de arriba y arriba en la de abajo; se aclaran al abrir */
 .entrada-pliegue-arriba, .entrada-pliegue-abajo { position: absolute; inset: 0; pointer-events: none; }
@@ -491,10 +486,10 @@ html[data-entrada] .animate-logo-flip { animation-play-state: paused; }
 }
 .cine-vitrina::after { content: ""; position: absolute; inset: 4px; border: 1px solid var(--color-bronce); opacity: 0.85; pointer-events: none; }
 .cine-poster { position: relative; isolation: isolate; overflow: clip; background: var(--color-ink); }
-.cine-poster > img { filter: grayscale(1) sepia(0.22) contrast(1.12) brightness(1.03); }
+.cine-poster > img { filter: saturate(0.6) sepia(0.2) brightness(1.18) contrast(0.94); }
 .cine-poster::before, .cine-poster::after { content: ""; position: absolute; inset: 0; pointer-events: none; }
-/* La trama de imprenta */
-.cine-poster::before { z-index: 1; opacity: 0.2; mix-blend-mode: multiply; background: radial-gradient(circle, var(--color-ink) 0 0.6px, transparent 1.1px) 0 0 / 3px 3px; }
+/* La trama de imprenta (sin mix-blend-mode: con puntos casi negros se ve igual y Safari trabaja menos) */
+.cine-poster::before { z-index: 1; opacity: 0.12; background: radial-gradient(circle, var(--color-ink) 0 0.6px, transparent 1.1px) 0 0 / 3px 3px; }
 /* El reflejo del vidrio */
 .cine-poster::after { z-index: 2; background: linear-gradient(115deg, rgb(255 255 255 / 0.16), transparent 32%, transparent 70%, rgb(255 255 255 / 0.05)); }
 

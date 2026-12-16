@@ -54,7 +54,9 @@ Online en https://plainview82.com.ar (Cloudflare Pages; las vistas previas en `*
     en desarrollo `?entrada` la fuerza). Mientras está: `<html data-entrada>` (sin scroll, logo quieto) y el sitio `inert`.
     La faja va al medio de la mitad visible en el celular (74 % en la compu) y nunca tapa la cabecera: baja lo justo para
     no pisar la línea de fecha (`data-linea-fecha` en `Masthead`). El giro, en `GIRO_CELULAR` / `GIRO_ESCRITORIO`
-    (0 = derecho); los bordes llevan `outline` transparente para que Safari los suavice
+    (0 = derecho); los bordes llevan `outline` transparente para que Safari los suavice.
+    La mitad de abajo va con `visibility: hidden` hasta los 90° del giro: **no esconderla con `backface-visibility`** (en el
+    iPhone, lo que tiene capa propia, como los pósters y la foto de tapa, lo ignora y se ve al revés)
   - `src/data/paginas.ts` orden, números y nombre corto (`corto`) de cada página del diario;
     `src/components/NavegacionPaginas.tsx` la tira de arriba ("◂ Pág. 1 · Primera plana … Pág. 3 · Magnolia ▸", debajo
     de la barra de secciones) y el pie, con el mismo orden; a 375 px, si los dos nombres suman más de 46 caracteres,
@@ -67,12 +69,15 @@ Online en https://plainview82.com.ar (Cloudflare Pages; las vistas previas en `*
     la barra de secciones y la tapa, la marquesina de un cine de los años 60, el **Plainview Theatre**
     (`docs/cine-plainview/anios-60/ESTILO-60.md`, todo CSS: letras corpóreas en Limelight, tablero de listones en Oswald,
     pilastras y alero con focos que titilan, solo `opacity`; sin rojo ni dorado brillante; carteles en inglés y título
-    accesible en castellano), los pósters en blanco y negro con trama de imprenta en vitrinas negras, y una fila
+    accesible en castellano), los pósters de colores apagados con trama de imprenta en vitrinas negras, y una fila
     deslizable (`data-no-swipe`) con los pósters de las **tendencias de la semana de TMDB estrenadas o por estrenarse en
     Argentina** (de 8 a 12; cada uno abre su página en TMDB en otra pestaña). Los datos los arma el servidor:
     `lib/cine-tmdb.ts` (solo lo importa el middleware) consulta `/trending/movie/week?language=es-AR` y
     `/movie/{id}/release_dates` (tipos 2, 3 y 4 en AR), y guarda `{ id, título, póster }` en el **KV `CINE`**: se
-    actualiza cada 6 horas por detrás (`waitUntil`, la página nunca espera a TMDB) y se muestra hasta 7 días. El
+    actualiza cada 6 horas por detrás (`waitUntil`, la página nunca espera a TMDB) y se muestra hasta 7 días. Las fechas
+    se piden de a 5, con un reintento; lo que igual falla se anota en el log y, si la película ya estaba, se queda.
+    **A mano**, en `src/data/cartelera.ts` (ids de TMDB): `DESTACADAS` (van primero, aunque no sean tendencia ni tengan
+    fecha en Argentina) y `OCULTAS` (no aparecen nunca); al publicar un cambio se actualiza en la primera visita. El
     middleware la pone en `<meta name="cine">` en todas las páginas y la portada la lee al dibujarse (sin pedido extra ni
     salto). `lib/cine.ts` valida todo lo que viene de afuera (también lo que lee el navegador). Sin datos, sin token,
     sin KV o con **`CINE_ACTIVO`** distinto de `true` (variable de Cloudflare, para apagarla rápido), no hay franja y la
@@ -180,6 +185,8 @@ La mayoría de las visitas llegan desde el celular (links de Instagram).
 - Estética: hoja de papel hueso (`--color-paper` `#ebe3d1`, utilidad `paper` con textura) sobre fondo oscuro
   (`--color-ink`), tinta `--color-print`. Tipografías: UnifrakturMaguntia (cabecera), Anton (titulares),
   Old Standard TT (texto). Tokens en `web/src/index.css` (`@theme`). No hardcodear colores.
+  El sitio se declara claro (`color-scheme: only light`, en `index.html` e `index.css`): sin eso, el modo oscuro de los
+  navegadores de Android le invierte los colores al papel.
 - **La mesa** (`docs/MESA.md`): **desde 768 px** el diario está apoyado sobre una mesa de madera
   (`public/texturas/mesa-madera.webp`): capas fijas `body::before` (madera) y `body::after` (luz cálida y viñeta)
   detrás de todo, y la hoja con sombra en capas. **Nunca rotar la hoja** (el texto se ve borroso). En celular, el fondo

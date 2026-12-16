@@ -153,7 +153,14 @@ export default function Entrada({ hoja, alTerminar }: Props) {
 
         // 2 · A los 0,4 s, la mitad de abajo se despliega y el diario se endereza y se re-centra
         const abrirse = { duration: 700, delay: 400, easing: CURVA_ABRIR }
-        void animar(abajo.current, [{ transform: 'rotateX(-179.9deg)' }, { transform: 'rotateX(0deg)' }], abrirse)
+        // Aparece recién a los 90° (la mitad del giro, offset 0.5): antes la tapa la mitad de arriba (ver .entrada-abajo)
+        const girar: Keyframe[] = [
+          { transform: 'rotateX(-179.9deg)', visibility: 'hidden' },
+          { visibility: 'hidden', offset: 0.5 },
+          { visibility: 'visible', offset: 0.5 },
+          { transform: 'rotateX(0deg)', visibility: 'visible' },
+        ]
+        void animar(abajo.current, girar, abrirse)
         void animar(sombra.current, [{ transform: 'translateZ(-2px) scaleY(.5)' }, { transform: 'translateZ(-2px) scaleY(1)' }], abrirse)
         for (const p of pliegues.current) void animar(p, [{ opacity: 1 }, { opacity: 0.2 }], abrirse)
         void animar(vineta.current, [{ opacity: 1 }, { opacity: 0 }], { duration: 400, delay: 400 })
@@ -186,13 +193,10 @@ export default function Entrada({ hoja, alTerminar }: Props) {
               <Copia geo={geo} desde={0} />
               <div ref={(el) => void (el && (pliegues.current[0] = el))} className="entrada-pliegue-arriba" />
             </div>
-            {/* Doblada por detrás de la de arriba: el frente es la otra mitad de la portada, el dorso la contratapa */}
+            {/* La otra mitad de la portada, doblada por detrás de la de arriba: escondida hasta la mitad del giro */}
             <div ref={abajo} className="entrada-abajo" style={{ top: geo.H / 2, height: geo.H / 2 }}>
-              <div className="entrada-cara">
-                <Copia geo={geo} desde={geo.H / 2} />
-                <div ref={(el) => void (el && (pliegues.current[1] = el))} className="entrada-pliegue-abajo" />
-              </div>
-              <div className="entrada-cara entrada-dorso" />
+              <Copia geo={geo} desde={geo.H / 2} />
+              <div ref={(el) => void (el && (pliegues.current[1] = el))} className="entrada-pliegue-abajo" />
             </div>
           </div>
 

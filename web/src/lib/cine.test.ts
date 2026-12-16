@@ -1,7 +1,8 @@
 // Pruebas del Cine Plainview: qué datos pasan (lib/cine.ts) y la caché en KV con TMDB simulado (lib/cine-tmdb.ts)
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { armarCartelera, seEstrenaEnArgentina, validarCartelera, validarPelicula } from './cine'
-import { cartelera, FRESCA, VIEJA, type KV } from './cine-tmdb'
+import { cartelera, FRESCA, VIEJA, type KV, type Listas } from './cine-tmdb'
+import { DESTACADAS, OCULTAS } from '../data/cartelera'
 
 const peli = (id: number) => ({ id, titulo: `Película ${id}`, poster: `/poster${id}.jpg` })
 const ocho = Array.from({ length: 8 }, (_, i) => peli(i + 1))
@@ -53,6 +54,17 @@ describe('estrenadas en Argentina', () => {
     const fechas = new Map([5, 6, 7, 8].map((id) => [id, conAR(3)] as const))
     fechas.set(9, conAR(1))
     expect(armarCartelera(tendencias, fechas).map((p) => p.id)).toEqual([5, 8])
+    // Las destacadas primero y sin repetir; las ocultas nunca; la 9 no tiene estreno en Argentina
+    expect(armarCartelera(tendencias, fechas, { destacadas: [peli(99), peli(8)] }).map((p) => p.id)).toEqual([99, 8, 5])
+    expect(armarCartelera(tendencias, fechas, { destacadas: [peli(99)], ocultas: [99, 5] }).map((p) => p.id)).toEqual([8])
+  })
+
+  it('las listas a mano (data/cartelera.ts): ids enteros, sin repetir, y las destacadas entran', () => {
+    for (const lista of [DESTACADAS, OCULTAS]) {
+      expect(lista.every((id) => Number.isSafeInteger(id) && id > 0)).toBe(true)
+      expect(new Set(lista).size).toBe(lista.length)
+    }
+    expect(DESTACADAS.length).toBeLessThanOrEqual(12)
   })
 })
 
@@ -65,7 +77,8 @@ function kvFalso(inicial: Record<string, string> = {}) {
   }
   return { kv, datos }
 }
-const guardada = (actualizada: number) => ({ tendencias: JSON.stringify({ actualizada, peliculas: ocho }) })
+const SIN_LISTAS: Listas = { destacadas: [], ocultas: [] }
+const guardada = (actualizada: number, listas = SIN_LISTAS) => ({ tendencias: JSON.stringify({ actualizada, peliculas: ocho, listas: JSON.stringify(listas) }) })
 
 describe('la caché en KV', () => {
   afterEach(() => vi.unstubAllGlobals())
@@ -73,7 +86,7 @@ describe('la caché en KV', () => {
 
   it('fresca: la usa y no consulta TMDB', async () => {
     const { kv } = kvFalso(guardada(AHORA - FRESCA + 1000))
-    const r = await cartelera(kv, 'token', AHORA)
+    const r = await cartelera(kv, 'token', AHORA, SIN_LISTAS)
     expect(r.peliculas).toHaveLength(8)
     expect(r.actualizar).toBeUndefined()
   })
@@ -96,7 +109,7 @@ describe('la caché en KV', () => {
       return Response.json(conAR(3))
     })
     const { kv, datos } = kvFalso()
-    const r = await cartelera(kv, 'secreto', AHORA)
+    const r = await cartelera(kv, 'secreto', AHORA, SIN_LISTAS)
     await r.actualizar!()
     expect(pedidos[0].url).toBe('https://api.themoviedb.org/3/trending/movie/week?language=es-AR&page=1')
     expect(pedidos.filter((p) => p.url.endsWith('/release_dates'))).toHaveLength(10)
@@ -104,6 +117,52 @@ describe('la caché en KV', () => {
     const nueva = JSON.parse(datos.get('tendencias')!)
     expect(nueva.actualizada).toBe(AHORA)
     expect(nueva.peliculas).toHaveLength(10)
+  })
+
+  it('al cambiar las listas: las ocultas salen ya y se actualiza aunque esté fresca', async () => {
+    const nueve = [...ocho, peli(9)]
+    const { kv } = kvFalso({ tendencias: JSON.stringify({ actualizada: AHORA - 1000, peliculas: nueve, listas: JSON.stringify(SIN_LISTAS) }) })
+    const r = await cartelera(kv, 't', AHORA, { destacadas: [], ocultas: [3] })
+    expect(r.peliculas?.map((p) => p.id)).toEqual([1, 2, 4, 5, 6, 7, 8, 9])
+    expect(r.actualizar).toBeDefined()
+  })
+
+  it('las destacadas van primero aunque no sean tendencia; de a 5 pedidos como mucho', async () => {
+    let abiertos = 0
+    let maximo = 0
+    vi.stubGlobal('fetch', async (url: string) => {
+      maximo = Math.max(maximo, ++abiertos)
+      await new Promise((r) => setTimeout(r, 1))
+      abiertos--
+      if (url.includes('/trending/')) return Response.json({ results: Array.from({ length: 20 }, (_, i) => ({ id: i + 1, title: `P${i + 1}`, poster_path: `/p${i + 1}.jpg` })) })
+      if (url.includes('/movie/500?')) return Response.json({ title: 'Elegida', poster_path: '/e.jpg' })
+      return Response.json(conAR(3))
+    })
+    const { kv, datos } = kvFalso()
+    await (await cartelera(kv, 't', AHORA, { destacadas: [500], ocultas: [1] })).actualizar!()
+    const ids = JSON.parse(datos.get('tendencias')!).peliculas.map((p: { id: number }) => p.id)
+    expect(ids).toEqual([500, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])
+    expect(maximo).toBeLessThanOrEqual(5)
+  })
+
+  it('si falla la fecha de una película: reintenta, la deja si ya estaba y lo anota', async () => {
+    const intentos: Record<string, number> = {}
+    vi.stubGlobal('fetch', async (url: string) => {
+      if (url.includes('/trending/')) return Response.json({ results: Array.from({ length: 10 }, (_, i) => ({ id: i + 1, title: `P${i + 1}`, poster_path: `/p${i + 1}.jpg` })) })
+      const id = url.match(/movie\/(\d+)/)![1]
+      intentos[id] = (intentos[id] ?? 0) + 1
+      // La 2 falla una vez; la 1 (ya estaba) y la 10 (no estaba) fallan siempre
+      if (id === '1' || id === '10' || (id === '2' && intentos[id] === 1)) return new Response('', { status: 429 })
+      return Response.json(conAR(3))
+    })
+    const avisos: string[] = []
+    vi.spyOn(console, 'warn').mockImplementation((...a: unknown[]) => void avisos.push(a.join(' ')))
+    const { kv, datos } = kvFalso(guardada(AHORA - FRESCA - 1000))
+    await (await cartelera(kv, 'secreto-123', AHORA, SIN_LISTAS)).actualizar!()
+    expect(JSON.parse(datos.get('tendencias')!).peliculas.map((p: { id: number }) => p.id)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9])
+    expect(avisos).toHaveLength(2)
+    expect(avisos.join(' ')).toContain('429')
+    expect(avisos.join(' ')).not.toContain('secreto-123')
   })
 
   it('si TMDB falla, queda la anterior y el aviso no lleva el token', async () => {
